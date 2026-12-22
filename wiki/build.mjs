@@ -55,12 +55,14 @@ section('그 밖의 개념',concepts.filter(p=>!used.has(p.slug)).map(p=>p.slug)
 sidebar.push({text:'찾아보기',items:[{text:'개념 색인',link:'/glossary'},{text:'학습 기록',link:'/journal'}]})
 if (history.length) sidebar.push({text:'날짜별 기록',collapsed:true,items:history.map(p=>item(p,p.date.slice(5).replace('-','.')+'  '+p.title))})
 
+const homeHeading = '프로덕트 디자이너가 공부하는 **유전자 검사**'
+const introduction = '결과를 더 쉽게 설명하기 위해 공부한 유전학 개념과 검사 원리를 정리합니다.'
 const config = {
-  lang:'ko-KR', title:'유전자 검사 노트', description:'DNA 변이와 유전자 검사 기술, 질병 위험도 계산을 연결해 읽는 한국어 학습 노트입니다.',
-  head:[['link',{rel:'icon',type:'image/svg+xml',href:'/helix.svg'}]],
+  lang:'ko-KR', title:'유전자 검사 노트', description:'프로덕트 디자이너의 유전자 검사 학습 노트입니다. '+introduction,
+  head:[['link',{rel:'icon',type:'image/svg+xml',href:'/helix-teal.svg'}]],
   sitemap:{hostname:base}, cleanUrls:false, lastUpdated:false,
   themeConfig:{
-    logo:'/helix.svg', sidebar,
+    logo:{light:'/helix-teal.svg',dark:'/helix-mint.svg',alt:''}, sidebar,
     nav:[{text:'검사 원리',link:'/'},{text:'개념 색인',link:'/glossary'},{text:'학습 기록',link:'/journal'}],
     outline:{label:'이 문서의 목차',level:[2,3]},
     docFooter:{prev:'이전 문서',next:'다음 문서'},sidebarMenuLabel:'메뉴',returnToTopLabel:'맨 위로',
@@ -76,7 +78,43 @@ const config = {
     }}
   }
 }
-const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#365ac5"/><g stroke-linecap="round" fill="none"><path d="M10 8h12M13 12h6M13 20h6M10 24h12" stroke="#97dcff" stroke-width="1.65"/><path d="M9 5c0 12 14 10 14 22M23 5c0 12-14 10-14 22" stroke="#fff" stroke-width="2.5"/></g></svg>'
+// Keep the default VitePress layout, with the same primary tokens for links and the mark.
+const primary600 = '#0F6762'
+const primary = '#43B3AE'
+const brandCSS = `
+:root {
+  --vp-c-brand-1: ${primary600};
+  --vp-c-brand-2: #295654;
+  --vp-c-brand-3: var(--vp-c-brand-1);
+  --vp-c-brand-soft: rgba(15, 103, 98, .11);
+}
+:root.dark {
+  --vp-c-brand-1: ${primary};
+  --vp-c-brand-2: #79CDC7;
+  --vp-c-brand-soft: rgba(67, 179, 174, .14);
+  --vp-button-brand-text: #102D2B;
+  --vp-button-brand-hover-text: #102D2B;
+  --vp-button-brand-active-text: #102D2B;
+  --vp-local-search-highlight-text: #102D2B;
+}
+.vp-doc h1 {
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.vp-doc h1 strong {
+  color: var(--vp-c-brand-1);
+  white-space: nowrap;
+  font-weight: inherit;
+}
+.vp-doc h1 + p {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+`
+function helix(background, strand, rung) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="${background}"/><g stroke-linecap="round" fill="none"><path d="M10 8h12M13 12h6M13 20h6M10 24h12" stroke="${rung}" stroke-width="1.65"/><path d="M9 5c0 12 14 10 14 22M23 5c0 12-14 10-14 22" stroke="${strand}" stroke-width="2.5"/></g></svg>`
+}
 // Apply narrow corrections to old sentences in the public copy only.
 const readings={
   snp:['MedlinePlus · 단일염기다형성','https://medlineplus.gov/genetics/understanding/genomicresearch/snp/'],
@@ -88,7 +126,7 @@ const readings={
   'genotyping-array':['NHGRI · 유전체 검사 결과의 이해','https://www.genome.gov/sites/default/files/media/files/2020-04/Guide_to_Interpreting_Genomic_Reports_Toolkit.pdf']
 }
 function clarify(s, slug) {
-  if(slug==='index') s=s.replace('유전자 검사가 DNA를 읽고 질병 위험도를 계산하기까지의 흐름을 따라가는 목차.','DNA에서 어떤 차이를 읽고, 그 차이를 어떻게 질병 위험점수로 바꿀까요? 아래 네 단계에서 궁금한 개념을 골라 읽어 보세요.')
+  if(slug==='index') s=s.replace('유전자 검사가 DNA를 읽고 질병 위험도를 계산하기까지의 흐름을 따라가는 목차.','')
     .replace('정해진 자리를 한 번에 싸고 빠르게','미리 정한 여러 자리를 한 번에 읽는 기술')
     .replace('칩이 안 읽은 자리를 추정해 채우기','칩이 읽지 않은 자리의 유전형을 추정하는 방법')
     .replace('전체를 빠짐없이 (비교 대상, 아직 노트 없음)','검사 목적에 따라 선택한 영역의 염기서열을 읽는 기술')
@@ -125,7 +163,13 @@ function convert(p) {
 const docs = new Map()
 for(const p of all){
   const src=readings[p.slug]
-  const lines=['# '+title(p)]
+  const lines=['# '+(p.slug==='index'?homeHeading:title(p))]
+  if(p.slug==='index'){
+    const prs=pages.get('prs')
+    const anchor=prs?.body.includes('## 계산 순서') ? '#'+ '계산-순서'.normalize('NFD') : ''
+    const example=prs ? link(prs,'상위 10%',anchor) : '상위 10%'
+    lines.push('검사 결과지에 적힌 ‘'+example+'’는 누구와 비교한 숫자일까요? '+introduction)
+  }
   if(p.date) lines.push('학습 기록 · '+p.date.replaceAll('-','.'))
   if(!p.moc && p.aliases.length) lines.push(p.aliases.join(' · '))
   let body=convert(p)
@@ -162,11 +206,17 @@ if(process.argv.includes('--check')){
   console.log('Verified '+docs.size+' HTML pages and '+checked+' internal links')
 }else{
   const vp='site/.vitepress'
-  mkdirSync(vp,{recursive:true})
+  mkdirSync(vp+'/theme',{recursive:true})
   mkdirSync('site/public',{recursive:true})
   for(const f of readdirSync('site'))if(f.endsWith('.md')&&read('site/'+f,'utf8').includes('<!-- auto-generated -->'))rmSync('site/'+f)
   write(vp+'/config.mjs','export default '+JSON.stringify(config,null,2)+'\n')
-  write('site/public/helix.svg',logo)
+  write(vp+'/theme/index.js',`import DefaultTheme from 'vitepress/theme'
+import './brand.css'
+export default DefaultTheme
+`)
+  write(vp+'/theme/brand.css',brandCSS)
+  write('site/public/helix-teal.svg',helix(primary600,'#FFFFFF','#86D8D1'))
+  write('site/public/helix-mint.svg',helix(primary,'#102D2B','#DCF9F6'))
   for(const [slug,md] of docs)write('site/'+slug+'.md',md+'\n\n<!-- auto-generated -->\n')
   console.log('Notes: '+pages.size+'; generated documents: '+docs.size)
   console.log('Unwritten notes shown as plain text:',[...pending].join(', '))
