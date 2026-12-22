@@ -1,0 +1,102 @@
+---
+layout: journal
+home: true
+---
+<section class="hero" aria-labelledby="title">
+  <div class="intro">
+    <h1 id="title" lang="en">Field <em>Notes</em></h1>
+    <p>{{ site.description | escape }}</p>
+  </div>
+  <svg class="book" aria-hidden="true" viewBox="0 0 380 245" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="squares" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12V0h12" stroke="#aabcb9" stroke-width=".9"/></pattern>
+      <pattern id="grain" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#fff9e9" fill-opacity=".34"/></pattern>
+      <clipPath id="art"><path d="M78 57q42-6 88 13v94q-46-18-88-13Z"/></clipPath>
+    </defs>
+    <g transform="rotate(-10 186 123)" stroke="#20221f" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M45 42Q129 26 189 58Q247 27 333 43V211Q261 193 194 221H182Q124 195 45 210Z" fill="#1f231f" stroke-width="2.4"/>
+      <path d="M46 34Q127 19 188 52Q247 18 333 34V204Q253 187 193 215H183Q118 187 46 204Z" fill="#ff5933" stroke-width="2.2"/>
+      <path d="M54 31Q133 20 188 51Q251 18 325 30V198Q255 184 188 211Q132 185 54 197Z" fill="#eadfc2" stroke-width="1.7"/>
+      <path d="M59 24Q129 12 188 49Q246 13 319 25V192Q258 178 188 208Q128 177 59 191Z" fill="#fffbed" stroke-width="1.8"/>
+      <path d="M188 49Q246 13 319 25V192Q258 178 188 208Z" fill="url(#squares)" stroke-width="1.6"/>
+      <path d="M179 45L188 49L195 44V205L188 208L179 204Z" fill="#24241c" opacity=".08" stroke="none"/>
+      <g clip-path="url(#art)" stroke="none">
+        <rect x="74" y="51" width="96" height="114" fill="#c6dbed"/>
+        <circle cx="131" cy="94" r="21" fill="#ff5028"/>
+        <path d="M64 144Q108 92 184 118L173 178 63 170Z" fill="#3a65ab"/>
+        <path d="M58 112Q132 101 183 174H64Z" fill="#153d35"/>
+        <path d="M67 45h110v130H67Z" fill="url(#grain)"/>
+      </g>
+      <path d="M80 164q25-3 46 2m-46 4q13-2 32 0" stroke-width="1.3"/>
+      <path d="M209 68c24-19 12 4 18-1 23-24-6 15 20-8 7-7 6 3 13-3 12-7 9 6 28-3M209 82c8-11 17-9 17-6 0 9 16-11 19-7 6 6 6-3 18-2M210 96q26-14 62-14" stroke-width="2.3"/>
+      <path d="M214 148c28-49 62 20 24 16-32-4 7-51 66-44" stroke="#32569c" stroke-width="3.6"/>
+      <path d="M216 197v32l7-8 7 4v-32" fill="#ff512b" stroke-width="1.7"/>
+      <path d="M53 193q11-2 24-2m188-3q35-2 56 7M185 52v141" opacity=".45"/>
+    </g>
+    <g transform="translate(315 25) rotate(29)" stroke="#20221f" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M3 8h15v146l-7 27-8-27Z" fill="#1e231a" stroke="none" opacity=".11" transform="translate(4 2)"/>
+      <path d="M0 8h15v143l-8 25-7-25Z" fill="#ffd299"/>
+      <path d="M0 7a7.5 7.5 0 0 1 15 0v144l-5-3-3 3-3-3-4 3Z" fill="#ff5933"/>
+      <path d="M10 20v128M4 20v128" stroke-width="1.15"/>
+      <path d="M0 11h15v12H0Z" fill="#ffd880"/><path d="M0 16h15M5 168l2 8 3-8Z" fill="#191c19"/>
+    </g>
+    <path d="m24 48 11 5M47 16l4 12M23 25l15 13" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+  </svg>
+</section>
+<section id="posts" aria-labelledby="posts-title">
+  <header class="listing">
+    <h2 id="posts-title">모든 글 <span id="count">{{ site.posts.size }}</span></h2>
+    <div class="tools" hidden>
+      {% if site.categories.size > 1 %}
+      <select id="category" aria-label="분류 선택"><option value="">전체 분류</option>{% for category in site.categories %}<option>{{ category[0] | escape }}</option>{% endfor %}</select>
+      {% endif %}
+      <label class="search">
+        <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+        <input type="search" id="query" placeholder="글 검색" aria-label="제목, 본문, 태그 검색" autocomplete="off" />
+        <kbd>/</kbd>
+      </label>
+    </div>
+  </header>
+  <div class="entries">
+    {% for post in site.posts %}
+    <article class="entry" data-tags="{{ post.tags | join: ' ' | escape }}" data-categories="{{ post.categories | join: '|' | escape }}" data-text="{{ post.content | strip_html | strip_newlines | escape }}">
+      <a href="{{ post.url | relative_url }}">
+        <div class="meta"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%Y.%m.%d' }}</time>{% if post.categories.size > 0 %}<span>{{ post.categories | first | escape }}</span>{% endif %}</div>
+        <div><h3>{{ post.title | escape }}</h3><p>{{ post.description | default: post.excerpt | strip_html | strip | truncate: 105 | escape }}</p></div>
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+      </a>
+    </article>
+    {% endfor %}
+  </div>
+  <div class="empty" role="status" hidden><p>검색 결과가 없습니다.</p><button type="button" id="reset">전체 글 보기</button></div>
+</section>
+<script>
+  const field = document.querySelector('#query');
+  const category = document.querySelector('#category');
+  const entries = [...document.querySelectorAll('.entry')];
+  const norm = s => s.normalize('NFC').toLowerCase().trim();
+  const texts = entries.map(e => norm([e.textContent,e.dataset.tags,e.dataset.categories,e.dataset.text].join(' ')));
+  const apply = () => {
+    const words = norm(field.value).split(/\s+/);
+    let count = 0;
+    entries.forEach((e, i) => {
+      const inGroup = !category?.value || e.dataset.categories.split('|').includes(category.value);
+      e.hidden = !(inGroup && words.every(w => texts[i].includes(w)));
+      if (!e.hidden) count++;
+    });
+    document.querySelector('#count').textContent = count;
+    document.querySelector('.empty').hidden = count > 0;
+  };
+  document.querySelector('.tools').hidden = false;
+  field.addEventListener('input', apply);
+  category?.addEventListener('change', apply);
+  document.querySelector('#reset').addEventListener('click', () => {
+    field.value = ''; if (category) category.value = ''; apply(); field.focus();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== field) {
+      e.preventDefault(); field.focus();
+    }
+  });
+  apply();
+</script>
