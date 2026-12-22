@@ -1,0 +1,18 @@
+title: Hongsigner
+description: "디자인과 일상의 작은 발견을 기록합니다."
+url: "https://hongsigner.github.io"
+baseurl: ""
+lang: ko
+timezone: Asia/Seoul
+permalink: /posts/:title/
+markdown: kramdown
+theme: null
+plugins:
+  - jekyll-feed
+  - jekyll-sitemap
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: journal
