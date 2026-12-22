@@ -1,0 +1,50 @@
+name: Publish genetics notes
+on:
+  push:
+    branches: [vitepress-wiki]
+    paths: ['wiki/**', '.github/workflows/genetics-wiki.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/vitepress-wiki'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install VitePress
+        working-directory: wiki
+        run: npm ci --no-fund --no-audit
+      - name: Build and verify all notes
+        working-directory: wiki
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: wiki/site/.vitepress/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy site
+        id: deployment
+        uses: actions/deploy-pages@v4
