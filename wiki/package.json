@@ -1,0 +1,16 @@
+{
+  "name": "hongsigner-genetics",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepareDocs": "node build.mjs",
+    "dev": "npm run prepareDocs && vitepress dev site",
+    "build": "npm run prepareDocs && vitepress build site && node build.mjs --check",
+    "preview": "vitepress preview site"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4",
+    "vue": "3.5.22",
+    "yaml": "^2.8.1"
+  }
+}
