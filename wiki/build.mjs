@@ -75,10 +75,10 @@ for (const moc of all.filter(p=>p.moc).sort((a,b)=>Number(b.slug==='index')-Numb
   sidebar.push({...item(moc),collapsed:false,items:groups})
 }
 sidebar.push({text:'개념 사전',link:'/glossary'})
-sidebar.push({text:'학습 기록',link:'/journal',collapsed:false,items:history.map(p=>item(p,p.date.replaceAll('-','.')+'  '+p.title))})
+sidebar.push({text:'학습 기록',link:'/journal',collapsed:false,items:history.map(p=>item(p,p.date+'  '+p.title))})
 
 
-sidebar.push({text:'시장 동향',link:'/market',collapsed:true,items:markets.map(p=>item(p,p.date.replaceAll('-','.')+'  '+p.title))})
+sidebar.push({text:'시장 동향',link:'/market',collapsed:true,items:markets.map(p=>item(p,p.date+'  '+p.title))})
 const learningGoals = `## 학습 목표
 
 - 검사 결과가 어떤 과정을 거쳐 만들어지는지 설명할 수 있다.
@@ -198,7 +198,7 @@ for(const p of all){
     lines.push('검사 결과지에 적힌 ‘'+example+'’는 누구와 비교한 숫자일까요?  \n'+introduction)
     lines.push(learningGoals)
   }
-  if(p.date) lines.push((p.market?'[시장 동향](./market.md) · ':'학습 기록 · ')+p.date.replaceAll('-','.'))
+  if(p.date) lines.push((p.market?'[시장 동향](./market.md) · ':'학습 기록 · ')+p.date)
   if(!p.moc && p.aliases.length) lines.push(p.aliases.join(' · '))
   let body=convert(p)
   if(p.slug==='index'){
@@ -217,17 +217,19 @@ for(const p of all){
   docs.set(p.slug,lines.filter(Boolean).join('\n\n'))
 }
 docs.set('glossary',['# 개념 사전','이름과 약어로 개념을 찾아보세요. 본문까지 검색하려면 **문서 검색**을 이용하세요.','| 개념 | 다른 이름과 영문 표기 |\n|---|---|\n'+concepts.sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(p=>'| '+link(p,p.title)+' | '+p.aliases.join(' · ')+' |').join('\n')].join('\n\n'))
-docs.set('journal',['# 학습 기록','질문과 관련 개념을 날짜별로 모았습니다.',...history.map(p=>'## '+p.date.replaceAll('-','.')+'\n\n'+link(p)+'\n\n'+(convert(p).split('## 오늘 한 질문')[1]?.split('\n## ')[0].trim() || ''))].join('\n\n'))
+docs.set('journal',['# 학습 기록','질문과 관련 개념을 날짜별로 모았습니다.',...history.map(p=>'## '+p.date+'\n\n'+link(p)+'\n\n'+(convert(p).split('## 오늘 한 질문')[1]?.split('\n## ')[0].trim() || ''))].join('\n\n'))
 docs.set('market',[
   '# 시장 동향',
   '한국과 일본의 유전자 검사와 구강 미생물 검사 소식을 살펴봅니다. 날짜는 각 호의 발행일이며, 발표일과 시행일은 본문에 구분해 적었습니다.',
-  ...markets.map(p=>'## '+p.date.replaceAll('-','.')+'\n\n**'+link(p)+'**\n\n'+convert(p).split('\n\n')[0])
+  ...markets.map(p=>'## '+p.date+'\n\n**'+link(p)+'**\n\n'+convert(p).split('\n\n')[0])
 ].join('\n\n'))
 if(process.argv.includes('--check')){
   const dist='site/.vitepress/dist/'
   let checked=0
   for(const slug of docs.keys()) {
     const html=read(dist+slug+'.html','utf8')
+    const visible = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<[^>]*>/g,' ')
+    if (/(?:19|20)\d{2}[./]\s*\d{1,2}[./]\s*\d{1,2}\b|\d{1,2}월\s*\d{1,2}일/.test(visible)) throw Error('Use YYYY-MM-DD in '+slug)
     if(!/<h1[\s>]/.test(html)||html.includes('[[SNP]]'))throw Error('Incomplete output: '+slug)
     for(const [,href] of html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)){
       if(!href || href.startsWith('#') || /^(https?:|mailto:|\/\/)/.test(href))continue
