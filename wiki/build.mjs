@@ -75,14 +75,21 @@ sidebar.push({text:'개념 사전',link:'/glossary'})
 sidebar.push({text:'학습 기록',link:'/journal',collapsed:false,items:history.map(p=>item(p,p.date.replaceAll('-','.')+'  '+p.title))})
 
 
+const learningGoals = `## 학습 목표
+
+- 검사 결과가 어떤 과정을 거쳐 만들어지는지 설명할 수 있다.
+- 연구 결과가 어디까지 신뢰할 만한지 판단할 수 있다.
+- 검사 결과가 의미하는 것과 의미하지 않는 것을 구분할 수 있다.
+- 일반인이 오해하지 않도록 정보를 설계할 수 있다.
+- 연구원과 대화할 때 적절한 질문을 할 수 있다.`
 const homeHeading = '프로덕트 디자이너가 공부하는 **유전자 검사**'
 const introduction = '결과를 더 쉽게 설명하기 위해 공부한 유전학 개념과 검사 원리를 정리합니다.'
 const config = {
   lang:'ko-KR', title:'유전자 검사 노트', description:'프로덕트 디자이너의 유전자 검사 학습 노트입니다. '+introduction,
-  head:[['link',{rel:'icon',type:'image/svg+xml',href:'/helix-teal.svg'}]],
+  head:[['link',{rel:'icon',type:'image/svg+xml',href:'/study-icon.svg'}]],
   sitemap:{hostname:base}, cleanUrls:false, lastUpdated:false,
   themeConfig:{
-    logo:{light:'/helix-teal.svg',dark:'/helix-mint.svg',alt:''}, sidebar,
+    logo:{light:'/study-icon.svg',dark:'/study-icon.svg',alt:''}, sidebar,
     nav:[{text:'검사 원리',link:'/'},{text:'개념 사전',link:'/glossary'},{text:'학습 기록',link:'/journal'}],
     outline:{label:'이 문서의 목차',level:[2,3]},
     docFooter:{prev:'이전 문서',next:'다음 문서'},sidebarMenuLabel:'메뉴',returnToTopLabel:'맨 위로',
@@ -132,9 +139,6 @@ const brandCSS = `
   text-wrap: pretty;
 }
 `
-function helix(background, strand, rung) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="${background}"/><g stroke-linecap="round" fill="none"><path d="M10 8h12M13 12h6M13 20h6M10 24h12" stroke="${rung}" stroke-width="1.65"/><path d="M9 5c0 12 14 10 14 22M23 5c0 12-14 10-14 22" stroke="${strand}" stroke-width="2.5"/></g></svg>`
-}
 // Apply narrow corrections to old sentences in the public copy only.
 const readings={
   snp:['MedlinePlus · 단일염기다형성','https://medlineplus.gov/genetics/understanding/genomicresearch/snp/'],
@@ -189,6 +193,7 @@ for(const p of all){
     const anchor=prs?.body.includes('## 계산 순서') ? '#'+ '계산-순서'.normalize('NFD') : ''
     const example=prs ? link(prs,'상위 10%',anchor) : '상위 10%'
     lines.push('검사 결과지에 적힌 ‘'+example+'’는 누구와 비교한 숫자일까요? '+introduction)
+    lines.push(learningGoals)
   }
   if(p.date) lines.push('학습 기록 · '+p.date.replaceAll('-','.'))
   if(!p.moc && p.aliases.length) lines.push(p.aliases.join(' · '))
@@ -235,8 +240,7 @@ import './brand.css'
 export default DefaultTheme
 `)
   write(vp+'/theme/brand.css',brandCSS)
-  write('site/public/helix-teal.svg',helix(primary600,'#FFFFFF','#86D8D1'))
-  write('site/public/helix-mint.svg',helix(primary,'#102D2B','#DCF9F6'))
+  write('site/public/study-icon.svg',read('study-icon.svg'))
   for(const [slug,md] of docs)write('site/'+slug+'.md',md+'\n\n<!-- auto-generated -->\n')
   console.log('Notes: '+pages.size+'; generated documents: '+docs.size)
   console.log('Unwritten notes shown as plain text:',[...pending].join(', '))
