@@ -128,8 +128,12 @@ const brandCSS = `
   --vp-button-brand-active-text: #102D2B;
   --vp-local-search-highlight-text: #102D2B;
 }
-.vp-doc h1 {
+html:lang(ko) body,
+html:lang(ko) :where(h1, h2, h3, h4, h5, h6, p, li, th, td, button, input, textarea) {
   word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.vp-doc h1 {
   text-wrap: balance;
 }
 .vp-doc h1 strong {
@@ -138,8 +142,6 @@ const brandCSS = `
   font-weight: inherit;
 }
 .vp-doc h1 + p {
-  word-break: keep-all;
-  overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 `
