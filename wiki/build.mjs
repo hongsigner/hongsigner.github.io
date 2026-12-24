@@ -40,11 +40,13 @@ for (const f of readdirSync('.', {withFileTypes:true})) {
   const body = raw.slice(header?.[0].length || 0).trim()
   if (!body || meta.publish === false || meta.draft || meta.private) continue
   const date = name.match(/^\d{4}-\d\d-\d\d(?= )/)?.[0]
-  const slug = paths.get(name) || (date ? 'study-'+date : 'note-'+createHash('sha256').update(name).digest('hex').slice(0,12))
+  const market = meta.kind === 'market'
+  if (market && !date) throw Error('Market issue date missing')
+  const slug = paths.get(name) || (date ? (market ? 'market-' : 'study-')+date : 'note-'+createHash('sha256').update(name).digest('hex').slice(0,12))
   if (pages.has(slug) || byName.has(key(name))) throw Error('Duplicate note: '+name)
   const aliases = [].concat(meta.aliases || []).filter(a=>typeof a==='string')
   const title = name.replace(/ MOC$/,'').replace(/^\d{4}-\d\d-\d\d /,'')
-  const page = {name, slug, title, aliases, date, body, moc:name.endsWith(' MOC')}
+  const page = {name, slug, title, aliases, date, market, body, moc:name.endsWith(' MOC')}
   pages.set(slug,page)
   byName.set(key(name),page)
 }
@@ -52,7 +54,8 @@ if (!pages.has('index')) throw Error('Missing the main MOC')
 const all = [...pages.values()]
 for (const p of all) for (const alias of p.aliases) if(!byName.has(key(alias))) byName.set(key(alias),p)
 const concepts = all.filter(p=>!p.date && !p.moc)
-const history = all.filter(p=>p.date).sort((a,b)=>b.date.localeCompare(a.date))
+const markets = all.filter(p=>p.market).sort((a,b)=>b.date.localeCompare(a.date))
+const history = all.filter(p=>p.date && !p.market).sort((a,b)=>b.date.localeCompare(a.date))
 const title = p => p.slug==='prs' ? '다유전자 위험점수 (PRS)' : p.title
 const link = (p,label=title(p),hash='') => '['+label+']('+(p.slug==='index'?'/':'./'+p.slug+'.md')+hash+')'
 const item = (p,text=title(p)) => ({text,link:p.slug==='index'?'/':'/'+p.slug})
@@ -75,6 +78,7 @@ sidebar.push({text:'개념 사전',link:'/glossary'})
 sidebar.push({text:'학습 기록',link:'/journal',collapsed:false,items:history.map(p=>item(p,p.date.replaceAll('-','.')+'  '+p.title))})
 
 
+sidebar.push({text:'시장 동향',link:'/market',collapsed:true,items:markets.map(p=>item(p,p.date.replaceAll('-','.')+'  '+p.title))})
 const learningGoals = `## 학습 목표
 
 - 검사 결과가 어떤 과정을 거쳐 만들어지는지 설명할 수 있다.
@@ -90,7 +94,7 @@ const config = {
   sitemap:{hostname:base}, cleanUrls:false, lastUpdated:false,
   themeConfig:{
     logo:{light:'/study-icon.svg',dark:'/study-icon.svg',alt:''}, sidebar,
-    nav:[{text:'검사 원리',link:'/'},{text:'개념 사전',link:'/glossary'},{text:'학습 기록',link:'/journal'}],
+    nav:[{text:'검사 원리',link:'/'},{text:'개념 사전',link:'/glossary'},{text:'학습 기록',link:'/journal'},{text:'시장 동향',link:'/market'}],
     outline:{label:'이 문서의 목차',level:[2,3]},
     docFooter:{prev:'이전 문서',next:'다음 문서'},sidebarMenuLabel:'메뉴',returnToTopLabel:'맨 위로',
     darkModeSwitchLabel:'테마',darkModeSwitchTitle:'어두운 테마로 변경',lightModeSwitchTitle:'밝은 테마로 변경',
@@ -194,7 +198,7 @@ for(const p of all){
     lines.push('검사 결과지에 적힌 ‘'+example+'’는 누구와 비교한 숫자일까요?  \n'+introduction)
     lines.push(learningGoals)
   }
-  if(p.date) lines.push('학습 기록 · '+p.date.replaceAll('-','.'))
+  if(p.date) lines.push((p.market?'[시장 동향](./market.md) · ':'학습 기록 · ')+p.date.replaceAll('-','.'))
   if(!p.moc && p.aliases.length) lines.push(p.aliases.join(' · '))
   let body=convert(p)
   if(p.slug==='index'){
@@ -214,6 +218,11 @@ for(const p of all){
 }
 docs.set('glossary',['# 개념 사전','이름과 약어로 개념을 찾아보세요. 본문까지 검색하려면 **문서 검색**을 이용하세요.','| 개념 | 다른 이름과 영문 표기 |\n|---|---|\n'+concepts.sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(p=>'| '+link(p,p.title)+' | '+p.aliases.join(' · ')+' |').join('\n')].join('\n\n'))
 docs.set('journal',['# 학습 기록','질문과 관련 개념을 날짜별로 모았습니다.',...history.map(p=>'## '+p.date.replaceAll('-','.')+'\n\n'+link(p)+'\n\n'+(convert(p).split('## 오늘 한 질문')[1]?.split('\n## ')[0].trim() || ''))].join('\n\n'))
+docs.set('market',[
+  '# 시장 동향',
+  '한국과 일본의 유전자 검사와 구강 미생물 검사 소식을 살펴봅니다. 날짜는 각 호의 발행일이며, 발표일과 시행일은 본문에 구분해 적었습니다.',
+  ...markets.map(p=>'## '+p.date.replaceAll('-','.')+'\n\n**'+link(p)+'**\n\n'+convert(p).split('\n\n')[0])
+].join('\n\n'))
 if(process.argv.includes('--check')){
   const dist='site/.vitepress/dist/'
   let checked=0
