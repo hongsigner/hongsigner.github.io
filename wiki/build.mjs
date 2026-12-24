@@ -14,6 +14,19 @@ const paths = new Map(Object.entries({
   '신경교종':'glioma', '뇌전증':'epilepsy', '유병률과 발병률':'prevalence-incidence',
   '수용체':'receptor','유전 변이와 유전자 발현':'variant-expression','NGS':'ngs', 'p값':'p-value','교모세포종':'glioblastoma','IDH 변이':'idh','1p19q 동시결손':'1p19q'
 }))
+// Check normalized names without publishing the literal terms.
+const restricted = new Set(["66058efcefdbeb63c6e54ed24d761ff488f0531b37818e1037cb92e4009a0a97","c0cbe0bec540daad3f50fd169faa42a3e2b9badf075a22019754516a4624eb1d","8195297070e94f9950bbac0c1109df450ec7ac03e71a9d2953483d05a5d8648b","78eecc8b9a1cd8e872b83c96155b59311b3f927d63bac36b3669b1e0b4fc724a"])
+function containsRestrictedName(value) {
+  const text=value.normalize('NFKC').toLowerCase().replace(/[^가-힣a-z]/gu,'')
+  for (const size of [4,8]) {
+    for(let i=0;i<=text.length-size;i++){
+      const word=text.slice(i,i+size)
+      if (!(size===4 ? /^[가-힣]+$/ : /^[a-z]+$/).test(word)) continue
+      if(restricted.has(createHash('sha256').update(word).digest('hex'))) return true
+    }
+  }
+  return false
+}
 const pages = new Map(), byName = new Map(), pending = new Set()
 const key = s => s.normalize('NFC').toLowerCase().trim()
 for (const f of readdirSync('.', {withFileTypes:true})) {
@@ -22,7 +35,7 @@ for (const f of readdirSync('.', {withFileTypes:true})) {
   if (/^(AGENTS|CLAUDE|README|MOC_정리_기준|개념 노트 템플릿)$/i.test(name)) continue
   const raw = read(f.name,'utf8').normalize('NFC').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')
   const header = raw.match(/^---\n([\s\S]*?)\n---(?:\n|$)/)
-  if (/제노플랜|genoplan|고객|비공개|리포트 기획|내부 기획|%%|<!--|010[- ]?\d{4}[- ]?\d{4}/i.test(raw)) throw Error('Publication review required')
+  if (containsRestrictedName(name+raw) || /자사|당사|패스웨이|고객|비공개|리포트 기획|내부 기획|%%|<!--|010[- ]?\d{4}[- ]?\d{4}/i.test(raw)) throw Error('Publication review required')
   const meta = header ? parse(header[1]) || {} : {}
   const body = raw.slice(header?.[0].length || 0).trim()
   if (!body || meta.publish === false || meta.draft || meta.private) continue
