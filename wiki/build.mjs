@@ -12,7 +12,7 @@ const paths = new Map(Object.entries({
   'SNP':'snp', '유전자 칩':'genotyping-array', '임퓨테이션':'imputation',
   'GWAS':'gwas', '오즈비':'odds-ratio', '로그':'logarithm', '다유전자 위험점수':'prs',
   '신경교종':'glioma', '뇌전증':'epilepsy', '유병률과 발병률':'prevalence-incidence',
-  'NGS':'ngs', 'p값':'p-value','교모세포종':'glioblastoma','IDH 변이':'idh','1p19q 동시결손':'1p19q'
+  '수용체':'receptor','유전 변이와 유전자 발현':'variant-expression','NGS':'ngs', 'p값':'p-value','교모세포종':'glioblastoma','IDH 변이':'idh','1p19q 동시결손':'1p19q'
 }))
 const pages = new Map(), byName = new Map(), pending = new Set()
 const key = s => s.normalize('NFC').toLowerCase().trim()
@@ -22,6 +22,7 @@ for (const f of readdirSync('.', {withFileTypes:true})) {
   if (/^(AGENTS|CLAUDE|README|MOC_정리_기준|개념 노트 템플릿)$/i.test(name)) continue
   const raw = read(f.name,'utf8').normalize('NFC').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')
   const header = raw.match(/^---\n([\s\S]*?)\n---(?:\n|$)/)
+  if (/제노플랜|genoplan|고객|비공개|리포트 기획|내부 기획|%%|<!--|010[- ]?\d{4}[- ]?\d{4}/i.test(raw)) throw Error('Publication review required')
   const meta = header ? parse(header[1]) || {} : {}
   const body = raw.slice(header?.[0].length || 0).trim()
   if (!body || meta.publish === false || meta.draft || meta.private) continue
@@ -42,18 +43,24 @@ const history = all.filter(p=>p.date).sort((a,b)=>b.date.localeCompare(a.date))
 const title = p => p.slug==='prs' ? '다유전자 위험점수 (PRS)' : p.title
 const link = (p,label=title(p),hash='') => '['+label+']('+(p.slug==='index'?'/':'./'+p.slug+'.md')+hash+')'
 const item = (p,text=title(p)) => ({text,link:p.slug==='index'?'/':'/'+p.slug})
-const sidebar = [], used = new Set()
-function section(text, slugs) {
-  const items = slugs.filter(s=>pages.has(s)).map(s=>{used.add(s);return item(pages.get(s))})
-  if (items.length) sidebar.push({text,collapsed:false,items})
+const sidebar = []
+for (const moc of all.filter(p=>p.moc).sort((a,b)=>Number(b.slug==='index')-Number(a.slug==='index'))) {
+  const groups = []
+  for (const part of moc.body.split(/^## /m).slice(1)) {
+    const [heading,...lines] = part.split('\n')
+    if (!/^\d+\.\s/.test(heading)) continue
+    const found = new Set()
+    for (const [,ref] of lines.join('\n').matchAll(/\[\[([^\]|#]+)[^\]]*\]\]/g)) {
+      const p = byName.get(key(ref.split('/').at(-1).replace(/\.md$/i,'')))
+      if (p && !p.date && !p.moc) found.add(p)
+    }
+    if (found.size) groups.push({text:heading.trim(),items:[...found].map(p=>item(p))})
+  }
+  sidebar.push({...item(moc),collapsed:false,items:groups})
 }
-section('주제별 목차',['index','epidemiology',...all.filter(p=>p.moc&&!['index','epidemiology'].includes(p.slug)).map(p=>p.slug)])
-section('DNA와 검사 기술',['snp','genotyping-array','ngs','imputation'])
-section('연구와 위험도',['gwas','odds-ratio','logarithm','p-value','prs'])
-section('질환과 역학',['glioma','glioblastoma','idh','1p19q','epilepsy','prevalence-incidence'])
-section('그 밖의 개념',concepts.filter(p=>!used.has(p.slug)).map(p=>p.slug))
-sidebar.push({text:'찾아보기',items:[{text:'개념 색인',link:'/glossary'},{text:'학습 기록',link:'/journal'}]})
-if (history.length) sidebar.push({text:'날짜별 기록',collapsed:true,items:history.map(p=>item(p,p.date.slice(5).replace('-','.')+'  '+p.title))})
+sidebar.push({text:'개념 사전',link:'/glossary'})
+sidebar.push({text:'학습 기록',link:'/journal',collapsed:false,items:history.map(p=>item(p,p.date.replaceAll('-','.')+'  '+p.title))})
+
 
 const homeHeading = '프로덕트 디자이너가 공부하는 **유전자 검사**'
 const introduction = '결과를 더 쉽게 설명하기 위해 공부한 유전학 개념과 검사 원리를 정리합니다.'
@@ -63,7 +70,7 @@ const config = {
   sitemap:{hostname:base}, cleanUrls:false, lastUpdated:false,
   themeConfig:{
     logo:{light:'/helix-teal.svg',dark:'/helix-mint.svg',alt:''}, sidebar,
-    nav:[{text:'검사 원리',link:'/'},{text:'개념 색인',link:'/glossary'},{text:'학습 기록',link:'/journal'}],
+    nav:[{text:'검사 원리',link:'/'},{text:'개념 사전',link:'/glossary'},{text:'학습 기록',link:'/journal'}],
     outline:{label:'이 문서의 목차',level:[2,3]},
     docFooter:{prev:'이전 문서',next:'다음 문서'},sidebarMenuLabel:'메뉴',returnToTopLabel:'맨 위로',
     darkModeSwitchLabel:'테마',darkModeSwitchTitle:'어두운 테마로 변경',lightModeSwitchTitle:'밝은 테마로 변경',
@@ -155,9 +162,9 @@ function convert(p) {
     const short=ref.split('/').at(-1).replace(/\.md$/i,'').trim()
     const target=short?byName.get(key(short)):p
     const label=alias || (target?.moc ? target.title : short) || heading
-    if (!target) {pending.add(short);return label}
+    if (!target) {if(!paths.has(short)) throw Error('Unreviewed link');pending.add(short);return label}
     const section=heading?.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-')
-    return link(target,label,section?'#'+section:'')
+    return link(target,label,section?'#'+section.normalize('NFD'):'')
   })
 }
 const docs = new Map()
@@ -188,7 +195,7 @@ for(const p of all){
   if(p.moc||['prs','epilepsy','glioma'].includes(p.slug))lines.push('---\n\n개인 학습을 위해 정리한 자료입니다. 검사 결과 해석과 진료에 관한 결정은 의료진과 상의하세요.')
   docs.set(p.slug,lines.filter(Boolean).join('\n\n'))
 }
-docs.set('glossary',['# 개념 색인','이름과 약어로 개념을 찾아보세요. 본문까지 검색하려면 **문서 검색**을 이용하세요.','| 개념 | 다른 이름과 영문 표기 |\n|---|---|\n'+concepts.sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(p=>'| '+link(p,p.title)+' | '+p.aliases.join(' · ')+' |').join('\n')].join('\n\n'))
+docs.set('glossary',['# 개념 사전','이름과 약어로 개념을 찾아보세요. 본문까지 검색하려면 **문서 검색**을 이용하세요.','| 개념 | 다른 이름과 영문 표기 |\n|---|---|\n'+concepts.sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(p=>'| '+link(p,p.title)+' | '+p.aliases.join(' · ')+' |').join('\n')].join('\n\n'))
 docs.set('journal',['# 학습 기록','질문과 관련 개념을 날짜별로 모았습니다.',...history.map(p=>'## '+p.date.replaceAll('-','.')+'\n\n'+link(p)+'\n\n'+(convert(p).split('## 오늘 한 질문')[1]?.split('\n## ')[0].trim() || ''))].join('\n\n'))
 if(process.argv.includes('--check')){
   const dist='site/.vitepress/dist/'
