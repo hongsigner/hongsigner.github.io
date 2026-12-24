@@ -83,7 +83,7 @@ const learningGoals = `## 학습 목표
 - 일반인이 오해하지 않도록 정보를 설계할 수 있다.
 - 연구원과 대화할 때 적절한 질문을 할 수 있다.`
 const homeHeading = '프로덕트 디자이너가 공부하는 **유전자 검사**'
-const introduction = '결과를 더 쉽게 설명하기 위해 공부한 유전학 개념과 검사 원리를 정리합니다.'
+const introduction = '유전자 검사에 대한 궁금증에서 출발해, 질문하고 답을 찾아가는 과정에서 배운 유전학 개념과 검사 원리를 정리합니다.'
 const config = {
   lang:'ko-KR', title:'유전자 검사 노트', description:'프로덕트 디자이너의 유전자 검사 학습 노트입니다. '+introduction,
   head:[['link',{rel:'icon',type:'image/svg+xml',href:'/study-icon.svg'}]],
@@ -190,9 +190,8 @@ for(const p of all){
   const lines=['# '+(p.slug==='index'?homeHeading:title(p))]
   if(p.slug==='index'){
     const prs=pages.get('prs')
-    const anchor=prs?.body.includes('## 계산 순서') ? '#'+ '계산-순서'.normalize('NFD') : ''
-    const example=prs ? link(prs,'상위 10%',anchor) : '상위 10%'
-    lines.push('검사 결과지에 적힌 ‘'+example+'’는 누구와 비교한 숫자일까요? '+introduction)
+    const example=link(prs,'**상위 10%**')
+    lines.push('검사 결과지에 적힌 ‘'+example+'’는 누구와 비교한 숫자일까요?  \n'+introduction)
     lines.push(learningGoals)
   }
   if(p.date) lines.push('학습 기록 · '+p.date.replaceAll('-','.'))
